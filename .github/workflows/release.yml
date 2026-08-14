@@ -1,0 +1,31 @@
+name: Release
+
+# Push a version tag (e.g. v0.1.0) to build the macOS artifacts and attach them
+# to a GitHub Release.
+#
+# NOTE: builds are UNSIGNED and will stay that way — code signing needs a paid
+# Apple Developer account and this is a personal tool (ADR-0010). The Homebrew
+# cask clears the quarantine flag on install; a direct download needs
+# right-click → Open.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14 # Apple Silicon runner; cross-builds amd64 via clang -arch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+      - name: Package .app + CLI
+        run: bash scripts/package-macos.sh "${{ github.ref_name }}"
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true
