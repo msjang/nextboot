@@ -16,3 +16,13 @@
 
 `Volumes[]` 항목에 `DeviceIdentifier` `Name` `Roles` 는 있으나 마운트 포인트는 없다.
 볼륨별로 `diskutil info -plist <dev>` 를 한 번 더 불러야 한다.
+
+## OBS-20260814-05 — Rosetta 때문에 runtime.GOARCH 로는 Apple Silicon 을 못 거른다
+
+배포 바이너리가 amd64 단일이므로 Apple Silicon 에서는 Rosetta 로 실행된다. 그때
+`runtime.GOARCH` 는 `amd64` 를 돌려주므로 arm64 검사를 통과해 버리고, 실패는 한참 뒤
+`bless` 안에서 엉뚱한 모습으로 나타난다.
+
+하드웨어를 직접 본다: `sysctl -n hw.optional.arm64` 가 `1` 이면 Apple Silicon 이고,
+Intel 에서는 키 자체가 없어 명령이 실패한다. Homebrew 쪽에서도 `depends_on arch: :x86_64`
+로 한 겹 더 막는다.

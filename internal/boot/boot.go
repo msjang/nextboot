@@ -64,12 +64,28 @@ type ErrUnsupported struct{ Reason string }
 
 func (e *ErrUnsupported) Error() string { return e.Reason }
 
+// appleSilicon reports whether the host CPU is Apple Silicon, regardless of the
+// architecture this binary was built for. Checking runtime.GOARCH alone is not
+// enough: the amd64 build runs under Rosetta on those machines and would report
+// "amd64", sailing past the guard and failing later inside bless (OBS-05).
+func appleSilicon() bool {
+	if runtime.GOARCH == "arm64" {
+		return true
+	}
+	// The key does not exist at all on Intel Macs.
+	out, err := exec.Command("sysctl", "-n", "hw.optional.arm64").Output()
+	if err != nil {
+		return false
+	}
+	return strings.TrimSpace(string(out)) == "1"
+}
+
 // Supported reports whether this host can be driven by this package.
 func Supported() error {
 	if runtime.GOOS != "darwin" {
 		return &ErrUnsupported{i18n.T("err_unsupported_os")}
 	}
-	if runtime.GOARCH == "arm64" {
+	if appleSilicon() {
 		return &ErrUnsupported{i18n.T("err_unsupported_arch")}
 	}
 	return nil
